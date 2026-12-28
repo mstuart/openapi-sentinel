@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { it } from "node:test";
+import { DriftReporter } from "../src/reporter.js";
+
+it("rewrites the drift report with zero violations on a clean exit", () => {
+  const dir = mkdtempSync(join(tmpdir(), "openapi-sentinel-"));
+  const reportPath = join(dir, "drift-report.json");
+  writeFileSync(
+    reportPath,
+    JSON.stringify({
+      generatedAt: "2025-01-01T00:00:00.000Z",
+      totalViolations: 1,
+      violations: [{ issue: "stale" }],
+    })
+  );
+
+  let exitHandler: ((code: number) => void) | undefined;
+  const originalOn = process.on;
+  Object.defineProperty(process, "on", {
+    configurable: true,
+    value(event: string, listener: (code: number) => void) {
+      if (event === "exit") {
+        exitHandler = listener;
+      }
+      return process;
+    },
+  });
+  try {
+    const reporter = new DriftReporter(reportPath);
+    assert.equal(typeof reporter.add, "function");
+    assert.ok(exitHandler);
+    exitHandler(0);
+  } finally {
+    Object.defineProperty(process, "on", {
+      configurable: true,
+      value: originalOn,
+    });
+  }
+
+  try {
+    const report = JSON.parse(readFileSync(reportPath, "utf8"));
+    assert.equal(report.totalViolations, 0);
+    assert.deepEqual(report.violations, []);
+    assert.notEqual(report.generatedAt, "2025-01-01T00:00:00.000Z");
+  } finally {
+    rmSync(dir, { force: true, recursive: true });
+  }
+});
