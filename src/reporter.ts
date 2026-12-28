@@ -23,7 +23,7 @@ export class DriftReporter {
 
   private registerExitHandler(): void {
     process.on("exit", () => {
-      if (this.driftReportPath && this.violations.length > 0) {
+      if (this.driftReportPath) {
         try {
           writeFileSync(
             this.driftReportPath,
