@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { loadSpec } from "../src/loader.js";
 import { createSentinel } from "../src/sentinel.js";
 
 const spec = {
@@ -40,6 +41,27 @@ const spec = {
     },
   },
 };
+
+describe("loadSpec", () => {
+  it("rejects structurally invalid paths from JSON or parsed input", () => {
+    for (const input of [
+      "null",
+      '{"paths":[]}',
+      { paths: [] },
+      { paths: 42 },
+    ]) {
+      assert.throws(() => loadSpec(input), {
+        message: "Expected an OpenAPI spec with a paths object",
+        name: "TypeError",
+      });
+    }
+  });
+
+  it("accepts an empty paths object from JSON", () => {
+    const emptySpec = { ...spec, paths: {} };
+    assert.deepEqual(loadSpec(JSON.stringify(emptySpec)), emptySpec);
+  });
+});
 
 describe("OpenApiSentinel", () => {
   it("validateRequest passes for valid request", async () => {
