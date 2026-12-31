@@ -14,7 +14,9 @@ export class DriftReporter {
   }
 
   add(violations: Violation[]): void {
-    this.violations.push(...violations);
+    for (const violation of violations) {
+      this.violations.push(violation);
+    }
   }
 
   getViolations(): Violation[] {

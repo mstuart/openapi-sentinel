@@ -56,6 +56,42 @@ function matchRequired(method: string, pathname: string) {
 }
 
 describe("validateRequest", () => {
+  it("reports each invalid item in a large nested JSON array", async () => {
+    const count = 150_000;
+    const req = new Request("http://localhost/items", {
+      body: JSON.stringify([Array.from({ length: count }, () => false)]),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    });
+    const violations = await validateRequest(
+      req,
+      {
+        operation: {
+          requestBody: {
+            content: {
+              "application/json": {
+                schema: {
+                  items: { items: { type: "string" }, type: "array" },
+                  type: "array",
+                },
+              },
+            },
+          },
+          responses: { "200": { description: "OK" } },
+        },
+        pathParams: {},
+        pathTemplate: "/items",
+      },
+      "/items"
+    );
+
+    assert.equal(violations.length, count);
+    assert.equal(
+      violations.at(-1)?.issue,
+      `Request body[0][${count - 1}] expected type 'string'`
+    );
+  });
+
   it("POST /users with valid JSON body passes", async () => {
     const req = new Request("http://localhost/users", {
       body: JSON.stringify({ email: "a@b.com", name: "Alice" }),
