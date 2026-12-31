@@ -60,13 +60,13 @@ function validateArrayItems(
   schema: SchemaObject,
   method: string,
   path: string,
-  location: string
-): Violation[] {
+  location: string,
+  violations: Violation[]
+): void {
   const { items } = schema;
   if (!items) {
-    return [];
+    return;
   }
-  const violations: Violation[] = [];
   for (const [index, value] of body.entries()) {
     const itemLocation = `${location}[${index}]`;
     if (items.type && !checkType(value, items.type)) {
@@ -78,12 +78,9 @@ function validateArrayItems(
         type: "request",
       });
     } else if (Array.isArray(value)) {
-      violations.push(
-        ...validateArrayItems(value, items, method, path, itemLocation)
-      );
+      validateArrayItems(value, items, method, path, itemLocation, violations);
     }
   }
-  return violations;
 }
 
 /**
@@ -94,10 +91,9 @@ function validateBody(
   body: Record<string, unknown>,
   schema: SchemaObject,
   method: string,
-  path: string
-): Violation[] {
-  const violations: Violation[] = [];
-
+  path: string,
+  violations: Violation[]
+): void {
   // Check required fields
   if (schema.required) {
     for (const field of schema.required) {
@@ -114,7 +110,7 @@ function validateBody(
   }
 
   if (!schema.properties) {
-    return violations;
+    return;
   }
 
   // Check unknown fields at top level
@@ -145,13 +141,9 @@ function validateBody(
         type: "request",
       });
     } else if (Object.hasOwn(body, key) && Array.isArray(body[key])) {
-      violations.push(
-        ...validateArrayItems(body[key], propSchema, method, path, key)
-      );
+      validateArrayItems(body[key], propSchema, method, path, key, violations);
     }
   }
-
-  return violations;
 }
 
 /**
@@ -247,23 +239,21 @@ export async function validateRequest(
           return violations;
         }
         if (Array.isArray(body)) {
-          violations.push(
-            ...validateArrayItems(
-              body,
-              schema,
-              method,
-              pathname,
-              "Request body"
-            )
+          validateArrayItems(
+            body,
+            schema,
+            method,
+            pathname,
+            "Request body",
+            violations
           );
         } else if (typeof body === "object" && body !== null) {
-          violations.push(
-            ...validateBody(
-              body as Record<string, unknown>,
-              schema,
-              method,
-              pathname
-            )
+          validateBody(
+            body as Record<string, unknown>,
+            schema,
+            method,
+            pathname,
+            violations
           );
         }
       } catch {
