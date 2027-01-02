@@ -109,13 +109,15 @@ function validateBody(
     }
   }
 
-  if (!schema.properties) {
+  const { additionalProperties, properties } = schema;
+  if (!properties && additionalProperties !== false) {
     return;
   }
 
-  // Check unknown fields at top level
-  for (const key of Object.keys(body)) {
-    if (!Object.hasOwn(schema.properties, key)) {
+  const knownProperties = properties ?? {};
+  const keysToCheck = additionalProperties === true ? [] : Object.keys(body);
+  for (const key of keysToCheck) {
+    if (!Object.hasOwn(knownProperties, key)) {
       violations.push({
         issue: `Unknown field: ${key}`,
         method,
@@ -127,7 +129,7 @@ function validateBody(
   }
 
   // Check types for known properties
-  for (const [key, propSchema] of Object.entries(schema.properties)) {
+  for (const [key, propSchema] of Object.entries(knownProperties)) {
     if (
       Object.hasOwn(body, key) &&
       propSchema.type &&
