@@ -56,6 +56,7 @@ export interface ResponseObject {
 }
 
 export interface SchemaObject {
+  additionalProperties?: boolean;
   items?: SchemaObject;
   properties?: Record<string, SchemaObject>;
   required?: string[];

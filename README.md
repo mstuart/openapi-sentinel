@@ -163,7 +163,7 @@ const allViolations = sentinel.getViolations();
 - Required query parameters are present
 - Content-Type matches spec-defined media types
 - Required body fields are present (JSON bodies)
-- No unknown top-level fields (JSON bodies)
+- Unknown top-level JSON fields are reported when properties are declared or the schema sets `additionalProperties: false`. Set `additionalProperties: true` to allow extra fields.
 - Scalar field types match (string, number, boolean)
 
 ### Responses

@@ -54,6 +54,37 @@ it("checks required and unknown JSON fields as own properties", async () => {
   );
   assert.ok(unknown.some((v) => v.issue === "Unknown field: toString"));
 });
+
+it("accepts extra JSON properties when the schema explicitly allows them", async () => {
+  const target = matched({
+    additionalProperties: true,
+    properties: { name: { type: "string" } },
+    required: ["name"],
+    type: "object",
+  });
+
+  const violations = await validateRequest(
+    request('{"name":"A","metadata":{"category":"example"}}'),
+    target,
+    "/items"
+  );
+
+  assert.deepEqual(violations, []);
+});
+
+it("reports extra JSON properties when an otherwise empty schema forbids them", async () => {
+  const target = matched({ additionalProperties: false, type: "object" });
+  const violations = await validateRequest(
+    request('{"metadata":"example"}'),
+    target,
+    "/items"
+  );
+
+  assert.deepEqual(
+    violations.map((violation) => violation.issue),
+    ["Unknown field: metadata"]
+  );
+});
 it("does not match inherited object methods as HTTP operations", () => {
   const match = createMatcher(
     spec({ "/items": { get: operation(), trace: operation() } })
